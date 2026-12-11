@@ -201,6 +201,12 @@ CASE({!varOpenCasePriority}, &quot;High&quot;, 3, &quot;Medium&quot;, 2, &quot;L
         <expression>IF({!fxRaisePriority}, {!fxCasePriority}, {!varOpenCasePriority})</expression>
     </formulas>
     <formulas>
+        <description>The subject follows the most urgent result: it changes only when this report raises the priority.</description>
+        <name>fxOpenCaseSubject</name>
+        <dataType>String</dataType>
+        <expression>IF({!fxRaisePriority}, {!fxCaseSubject}, {!varOpenCaseSubject})</expression>
+    </formulas>
+    <formulas>
         <name>fxRepeatComment</name>
         <dataType>String</dataType>
         <expression>&quot;Another report for this bed: &quot; &amp; {!$Record.Name} &amp; &quot;, &quot; &amp;
@@ -401,6 +407,10 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
             <assignToReference>varOpenCaseReportCount</assignToReference>
             <field>Report_Count__c</field>
         </outputAssignments>
+        <outputAssignments>
+            <assignToReference>varOpenCaseSubject</assignToReference>
+            <field>Subject</field>
+        </outputAssignments>
         <sortField>CreatedDate</sortField>
         <sortOrder>Asc</sortOrder>
     </recordLookups>
@@ -477,7 +487,7 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
         <inputReference>$Record</inputReference>
     </recordUpdates>
     <recordUpdates>
-        <description>One more report for this bed: count it, stamp the time, and raise the priority if fxRaisePriority says so.</description>
+        <description>One more report for this bed: count it, stamp the time, and if fxRaisePriority says so raise the priority and retitle the Case after the more urgent result.</description>
         <name>Update_Open_Case</name>
         <label>Update Open Case</label>
         <locationX>0</locationX>
@@ -512,6 +522,12 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
             <field>Report_Count__c</field>
             <value>
                 <elementReference>fxNewReportCount</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Subject</field>
+            <value>
+                <elementReference>fxOpenCaseSubject</elementReference>
             </value>
         </inputAssignments>
         <object>Case</object>
@@ -589,6 +605,13 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
         <isInput>false</isInput>
         <isOutput>false</isOutput>
         <scale>0</scale>
+    </variables>
+    <variables>
+        <name>varOpenCaseSubject</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
     </variables>
     <variables>
         <name>varOpenCasePriority</name>

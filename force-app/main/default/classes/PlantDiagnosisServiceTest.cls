@@ -448,7 +448,7 @@ private class PlantDiagnosisServiceTest {
 
   private static Case caseRecord(Id caseId) {
     return [
-      SELECT Priority, Garden_Bed__c, OwnerId, Report_Count__c, Last_Reported__c, (SELECT CommentBody, IsPublished FROM CaseComments)
+      SELECT Priority, Subject, Garden_Bed__c, OwnerId, Report_Count__c, Last_Reported__c, (SELECT CommentBody, IsPublished FROM CaseComments)
       FROM Case
       WHERE Id = :caseId
       WITH SYSTEM_MODE
@@ -481,6 +481,7 @@ private class PlantDiagnosisServiceTest {
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('Tomato Late Blight at 97%'), c.CaseComments[0].CommentBody);
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('Priority raised to High'), c.CaseComments[0].CommentBody);
     Assert.areEqual(2, c.Report_Count__c, 'Repeat report is counted');
+    Assert.areEqual('Plant report: Tomato Late Blight at tomato-row-3', c.Subject, 'Subject follows the most urgent result');
     Assert.isTrue(c.Last_Reported__c >= firstReported, 'Last Reported moves forward');
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('now has 2 reports'), c.CaseComments[0].CommentBody);
   }
@@ -502,6 +503,7 @@ private class PlantDiagnosisServiceTest {
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('(uncertain)'), c.CaseComments[0].CommentBody);
     Assert.isFalse(c.CaseComments[0].CommentBody.contains('Priority raised'), c.CaseComments[0].CommentBody);
     Assert.areEqual(2, c.Report_Count__c, 'Uncertain repeats still count');
+    Assert.areEqual('Plant report: Tomato Early Blight at tomato-row-3', c.Subject, 'An uncertain result never retitles the Case');
   }
 
   @IsTest
@@ -531,6 +533,7 @@ private class PlantDiagnosisServiceTest {
 
     Assert.areEqual(openCase, record.Case__c);
     Assert.areEqual('High', caseRecord(openCase).Priority, 'Never lowered');
+    Assert.areEqual('Plant report: Tomato Late Blight at tomato-row-3', caseRecord(openCase).Subject, 'A less urgent result keeps the subject');
   }
 
   @IsTest

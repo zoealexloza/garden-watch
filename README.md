@@ -72,7 +72,7 @@ Visitor sees the result         Staff work the Case from their queue
 **Repeat reports for the same bed share one Case.** Several visitors may photograph the same sick plant. Before opening a Case, the Flow looks for an open Case for the same bed (`Case.Garden_Bed__c`). If there is one, the new report joins it instead:
 
 - The diagnosis is linked to that Case and marked `Repeat_Report__c`. Staff see every photo for the bed in the Case's *Plant Diagnoses* list.
-- A confident result that is more urgent raises the Case's priority (early blight's Medium becomes High when late blight is reported). Uncertain results never change the priority, and priority is never lowered.
+- A confident result that is more urgent raises the Case's priority (early blight's Medium becomes High when late blight is reported) and retitles the Case after it, so the subject always names the most urgent finding. Uncertain results never change the priority or subject, and priority is never lowered.
 - The Case's *Number of Reports* goes up by one and *Last Reported* is stamped with the time. Both show in the Case's highlights panel and as columns in the two queue list views, so a bed that keeps being reported stands out, and a recent *Last Reported* shows the problem is still active.
 - An internal Case comment records each extra report, e.g. *"Another report for this bed: PD-00023, Tomato Late Blight at 100%. Priority raised to High. This Case now has 2 reports."*
 - The visitor still sees their result, with *"Our plant team already knows about a problem here and will check it soon."*
