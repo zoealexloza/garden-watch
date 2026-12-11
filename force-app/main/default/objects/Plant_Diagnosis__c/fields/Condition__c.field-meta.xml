@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Condition__c</fullName>
+    <description>From the Diagnosis Class custom metadata for the predicted class. Blank if the class is not recognised.</description>
+    <label>Condition</label>
+    <required>false</required>
+    <trackHistory>true</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Healthy</fullName><default>false</default><label>Healthy</label></value>
+            <value><fullName>Early Blight</fullName><default>false</default><label>Early Blight</label></value>
+            <value><fullName>Late Blight</fullName><default>false</default><label>Late Blight</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

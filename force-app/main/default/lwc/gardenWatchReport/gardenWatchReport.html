@@ -1,0 +1,93 @@
+<template>
+  <article class="gw">
+    <header class="gw-header">
+      <p class="gw-eyebrow">Garden Watch</p>
+      <h1 class="gw-heading">Report an unhealthy plant</h1>
+      <p lwc:if={bedLabel} class="gw-bed">Location: {bedLabel}</p>
+    </header>
+
+    <template lwc:if={showPicker}>
+      <section class="gw-card">
+        <h2 class="gw-subheading">For the best result</h2>
+        <ul class="gw-tips">
+          <li>
+            Photograph a <strong>single leaf</strong> against a plain
+            background.
+          </li>
+          <li>Fill the frame with the leaf and keep it in focus.</li>
+          <li>Use daylight and avoid harsh shadows.</li>
+        </ul>
+        <label class="gw-upload">
+          <input
+            class="gw-file-input"
+            type="file"
+            accept="image/jpeg,image/png,image/heic,image/heif"
+            onchange={handleFileChange}
+            disabled={isWorking}
+          />
+          <span class="gw-upload-button">Take or choose a photo</span>
+        </label>
+        <p class="gw-fine-print">
+          Your photo is checked by our plant-health model (hosted by Roboflow)
+          and saved for our plant team. Location data is removed from the photo
+          before it is sent.
+        </p>
+      </section>
+    </template>
+
+    <template lwc:if={showPreview}>
+      <section class="gw-card">
+        <img
+          class="gw-preview"
+          src={previewUrl}
+          alt="The leaf photo you chose"
+        />
+        <div class="gw-actions">
+          <lightning-button
+            variant="brand"
+            label="Send report"
+            onclick={handleSubmit}
+            disabled={isWorking}
+          ></lightning-button>
+          <lightning-button
+            variant="base"
+            label="Choose a different photo"
+            onclick={handleReset}
+            disabled={isWorking}
+          ></lightning-button>
+        </div>
+      </section>
+    </template>
+
+    <template lwc:if={result}>
+      <section class={resultClass} aria-live="polite">
+        <h2 class="gw-result-title" tabindex="-1">{result.title}</h2>
+        <p class="gw-result-message">{result.message}</p>
+        <p lwc:if={confidenceText} class="gw-confidence">{confidenceText}</p>
+        <div lwc:if={result.careTip} class="gw-care-tip">
+          <h3 class="gw-care-tip-heading">Care tip</h3>
+          <p>{result.careTip}</p>
+        </div>
+      </section>
+      <div class="gw-actions">
+        <lightning-button
+          variant="neutral"
+          label="Report another plant"
+          onclick={handleReset}
+        ></lightning-button>
+      </div>
+    </template>
+
+    <div lwc:if={errorMessage} class="gw-error" role="alert">
+      {errorMessage}
+    </div>
+
+    <div lwc:if={isWorking} class="gw-working">
+      <lightning-spinner
+        alternative-text={workingText}
+        size="medium"
+      ></lightning-spinner>
+      <p class="gw-working-text">{workingText}</p>
+    </div>
+  </article>
+</template>

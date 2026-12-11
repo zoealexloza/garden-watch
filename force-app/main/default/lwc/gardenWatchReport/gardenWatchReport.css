@@ -1,0 +1,198 @@
+/* Mobile first: most visitors arrive from a QR code on a phone. */
+:host {
+  display: block;
+  --gw-green: #2f6b3a;
+  --gw-green-light: #eaf4ec;
+  --gw-amber: #8a5a00;
+  --gw-amber-light: #fdf4e3;
+  --gw-grey: #5c6470;
+  --gw-grey-light: #f3f4f6;
+  --gw-red: #a32020;
+  --gw-red-light: #fdecec;
+  --gw-text: #1d2520;
+  --gw-radius: 0.75rem;
+}
+
+.gw {
+  position: relative;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+  color: var(--gw-text);
+  line-height: 1.5;
+}
+
+.gw-eyebrow {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gw-green);
+}
+
+.gw-heading {
+  margin: 0.25rem 0 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.gw-bed {
+  margin: 0.5rem 0 0;
+  color: var(--gw-grey);
+  text-transform: capitalize;
+}
+
+.gw-card,
+.gw-result {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border-radius: var(--gw-radius);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.gw-subheading {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.gw-tips {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.gw-tips li + li {
+  margin-top: 0.25rem;
+}
+
+/* The real file input stays in the page for keyboards and screen readers. */
+.gw-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.gw-upload-button {
+  display: block;
+  padding: 0.875rem 1rem;
+  border-radius: var(--gw-radius);
+  background: var(--gw-green);
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.gw-upload:focus-within .gw-upload-button {
+  outline: 3px solid #1b4f8f;
+  outline-offset: 2px;
+}
+
+.gw-fine-print {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--gw-grey);
+}
+
+.gw-preview {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: var(--gw-grey-light);
+}
+
+.gw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+/* Result colours: green for a confident answer, amber for "an expert will check", grey for failures. */
+.gw-result {
+  border-left: 6px solid var(--gw-green);
+}
+
+.gw-result_review {
+  border-left-color: var(--gw-amber);
+  background: var(--gw-amber-light);
+}
+
+.gw-result_failed {
+  border-left-color: var(--gw-grey);
+  background: var(--gw-grey-light);
+}
+
+.gw-result-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.gw-result-message {
+  margin: 0.5rem 0 0;
+}
+
+.gw-confidence {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--gw-grey);
+}
+
+.gw-care-tip {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--gw-green-light);
+}
+
+.gw-care-tip-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--gw-green);
+}
+
+.gw-care-tip p {
+  margin: 0;
+}
+
+.gw-error {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--gw-red-light);
+  color: var(--gw-red);
+}
+
+.gw-working {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.gw-working lightning-spinner {
+  position: relative;
+  height: 4rem;
+}
+
+.gw-working-text {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CompactLayout xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Plant_Diagnosis_Highlights</fullName>
+    <fields>Name</fields>
+    <fields>Plant__c</fields>
+    <fields>Condition__c</fields>
+    <fields>Confidence__c</fields>
+    <fields>Bed__c</fields>
+    <fields>Status__c</fields>
+    <label>Plant Diagnosis Highlights</label>
+</CompactLayout>

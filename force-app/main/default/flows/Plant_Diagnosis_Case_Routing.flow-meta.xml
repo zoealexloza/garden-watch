@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <assignments>
+        <name>Route_To_Expert_Review</name>
+        <label>Route To Expert Review</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varQueueName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Expert_Review</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Get_Queue</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Route_To_Plant_Care_Team</name>
+        <label>Route To Plant Care Team</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varQueueName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Plant_Care_Team</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Get_Queue</targetReference>
+        </connector>
+    </assignments>
+    <decisions>
+        <name>Decide_Routing</name>
+        <label>Decide Routing</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnectorLabel>No Case (confident and healthy)</defaultConnectorLabel>
+        <rules>
+            <name>Needs_Expert_Review</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Needs_Expert_Review__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Route_To_Expert_Review</targetReference>
+            </connector>
+            <label>Needs Expert Review</label>
+        </rules>
+        <rules>
+            <name>Class_Has_Case_Priority</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>varCasePriority</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Route_To_Plant_Care_Team</targetReference>
+            </connector>
+            <label>Class Has Case Priority</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Queue_Found</name>
+        <label>Queue Found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Log_Missing_Queue</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Queue Missing</defaultConnectorLabel>
+        <rules>
+            <name>Queue_Exists</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>varQueueId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Create_Case</targetReference>
+            </connector>
+            <label>Queue Exists</label>
+        </rules>
+    </decisions>
+    <description>Opens a Case for each new Plant Diagnosis that needs attention. Uncertain, unrecognised or failed results go to the Expert Review queue. Confident results go to the Plant Care Team with the priority from Diagnosis Class custom metadata. Confident healthy results open no Case. Errors are written to the diagnosis instead of failing the save, so a visitor's report is never lost.</description>
+    <environments>Default</environments>
+    <formulas>
+        <description>Priority from the class metadata. Uncertain or failed results with no class priority get Medium.</description>
+        <name>fxCasePriority</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!varCasePriority}), &quot;Medium&quot;, {!varCasePriority})</expression>
+    </formulas>
+    <formulas>
+        <name>fxCaseSubject</name>
+        <dataType>String</dataType>
+        <expression>IF(ISPICKVAL({!$Record.Status__c}, &quot;Failed&quot;), &quot;Plant report: diagnosis failed&quot;,
+    IF(ISBLANK({!varClassLabel}), &quot;Plant report: unrecognised result&quot;, &quot;Plant report: &quot; &amp; {!varClassLabel})
+) &amp; IF(ISBLANK({!$Record.Bed__c}), &quot;&quot;, &quot; at &quot; &amp; {!$Record.Bed__c})</expression>
+    </formulas>
+    <formulas>
+        <name>fxCaseDescription</name>
+        <dataType>String</dataType>
+        <expression>IF(ISPICKVAL({!$Record.Status__c}, &quot;Failed&quot;),
+    &quot;The model could not diagnose this photo. Please look at it and diagnose it by hand.&quot;,
+    &quot;Model result: &quot; &amp; {!$Record.Diagnosis__c} &amp; &quot;.&quot; &amp;
+    IF({!$Record.Needs_Expert_Review__c}, &quot; Sent to expert review because the result is uncertain or unrecognised.&quot;, &quot;&quot;)
+) &amp; &quot; The visitor&apos;s leaf photo is attached to Plant Diagnosis &quot; &amp; {!$Record.Name} &amp; &quot; (open it from the Plant Diagnoses list on this Case), with the confidence and care tip.&quot;</expression>
+    </formulas>
+    <formulas>
+        <name>fxRoutingFault</name>
+        <dataType>String</dataType>
+        <expression>&quot;Case routing failed: &quot; &amp; {!$Flow.FaultMessage}</expression>
+    </formulas>
+    <formulas>
+        <name>fxMissingQueue</name>
+        <dataType>String</dataType>
+        <expression>&quot;Case routing failed: queue &quot; &amp; {!varQueueName} &amp; &quot; was not found.&quot;</expression>
+    </formulas>
+    <interviewLabel>Plant Diagnosis Case Routing {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Plant Diagnosis Case Routing</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordCreates>
+        <name>Create_Case</name>
+        <label>Create Case</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignRecordIdToReference>varCaseId</assignRecordIdToReference>
+        <connector>
+            <targetReference>Link_Case_To_Diagnosis</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>Description</field>
+            <value>
+                <elementReference>fxCaseDescription</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Origin</field>
+            <value>
+                <stringValue>Web</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>OwnerId</field>
+            <value>
+                <elementReference>varQueueId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Priority</field>
+            <value>
+                <elementReference>fxCasePriority</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Subject</field>
+            <value>
+                <elementReference>fxCaseSubject</elementReference>
+            </value>
+        </inputAssignments>
+        <object>Case</object>
+    </recordCreates>
+    <recordLookups>
+        <description>The class record's API name is the exact class string. No match (unknown class, or a failed callout with no class) leaves the variables blank.</description>
+        <name>Get_Diagnosis_Class</name>
+        <label>Get Diagnosis Class</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Decide_Routing</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>DeveloperName</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Diagnosis__c</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Diagnosis_Class__mdt</object>
+        <outputAssignments>
+            <assignToReference>varCasePriority</assignToReference>
+            <field>Case_Priority__c</field>
+        </outputAssignments>
+        <outputAssignments>
+            <assignToReference>varClassLabel</assignToReference>
+            <field>Label</field>
+        </outputAssignments>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Queue</name>
+        <label>Get Queue</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Queue_Found</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>DeveloperName</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>varQueueName</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Type</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Queue</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Group</object>
+        <outputAssignments>
+            <assignToReference>varQueueId</assignToReference>
+            <field>Id</field>
+        </outputAssignments>
+    </recordLookups>
+    <recordUpdates>
+        <name>Link_Case_To_Diagnosis</name>
+        <label>Link Case To Diagnosis</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>Case__c</field>
+            <value>
+                <elementReference>varCaseId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <description>Fault path: record why routing failed instead of rolling back the visitor's report.</description>
+        <name>Log_Routing_Fault</name>
+        <label>Log Routing Fault</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Error_Message__c</field>
+            <value>
+                <elementReference>fxRoutingFault</elementReference>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Log_Missing_Queue</name>
+        <label>Log Missing Queue</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Error_Message__c</field>
+            <value>
+                <elementReference>fxMissingQueue</elementReference>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Get_Diagnosis_Class</targetReference>
+        </connector>
+        <object>Plant_Diagnosis__c</object>
+        <recordTriggerType>Create</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+    <variables>
+        <name>varCaseId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varCasePriority</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varClassLabel</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varQueueId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varQueueName</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>

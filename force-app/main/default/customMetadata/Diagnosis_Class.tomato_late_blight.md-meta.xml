@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Tomato Late Blight</label>
+    <protected>false</protected>
+    <values>
+        <field>Care_Tip__c</field>
+        <value xsi:type="xsd:string">Late blight spreads quickly in cool, wet weather. Bag and bin affected plants (don&apos;t compost them), avoid wetting the leaves, and check nearby tomatoes and potatoes.</value>
+    </values>
+    <values>
+        <field>Case_Priority__c</field>
+        <value xsi:type="xsd:string">High</value>
+    </values>
+    <values>
+        <field>Condition__c</field>
+        <value xsi:type="xsd:string">Late Blight</value>
+    </values>
+    <values>
+        <field>Plant__c</field>
+        <value xsi:type="xsd:string">Tomato</value>
+    </values>
+    <values>
+        <field>Visitor_Message__c</field>
+        <value xsi:type="xsd:string">This looks like late blight, which can spread quickly. Our plant team has been notified and will check this plant soon. Thank you!</value>
+    </values>
+</CustomMetadata>

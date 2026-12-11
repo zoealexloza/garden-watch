@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>PlantReportController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Garden Watch site guest user. No object access by design: PlantDiagnosisService saves reports in system mode. Needs the Roboflow principal because callouts run as the guest, and the report page controller.</description>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal>Roboflow-RoboflowPrincipal</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Plant Health Guest</label>
+    <!--
+      Salesforce requires Read on User External Credential for any user who makes a callout
+      through an External Credential, even with a named principal. Without it the guest's
+      callout fails with "You don't have read permissions on the User External Credential object."
+      Read only; the guest can't see or change the stored key.
+    -->
+    <objectPermissions>
+        <allowCreate>false</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>UserExternalCredential</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+</PermissionSet>

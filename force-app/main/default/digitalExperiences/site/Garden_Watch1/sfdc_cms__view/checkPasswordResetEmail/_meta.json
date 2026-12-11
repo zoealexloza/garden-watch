@@ -1,0 +1,6 @@
+{
+  "apiName" : "checkPasswordResetEmail",
+  "type" : "sfdc_cms__view",
+  "path" : "views",
+  "contentKey" : "MC7KCI3YUE3ZEO7LYYMRF2QGPCIU"
+}

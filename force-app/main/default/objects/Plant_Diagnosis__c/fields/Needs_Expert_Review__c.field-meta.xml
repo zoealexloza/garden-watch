@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Needs_Expert_Review__c</fullName>
+    <description>True when a person should check this report: the callout failed, the class is not recognised (Condition is blank), or confidence is below the Plant_Health workflow threshold. Case routing reads this field.</description>
+    <formula>OR(
+    ISPICKVAL(Status__c, "Failed"),
+    ISBLANK(TEXT(Condition__c)),
+    Confidence__c &lt; $CustomMetadata.Roboflow_Workflow__mdt.Plant_Health.Confidence_Threshold__c
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Needs Expert Review</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

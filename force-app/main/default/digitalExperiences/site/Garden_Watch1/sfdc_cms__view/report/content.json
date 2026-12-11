@@ -1,0 +1,78 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Report",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"5e6be512-6479-497c-9ae1-a5c57e8e0adf\",\"columns\":[{\"UUID\":\"4f1ccd9d-4cc5-47d0-a5c4-1107daebfecb\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:gardenWatchReport",
+                      "id": "07fdd82b-7971-4073-973a-81db3a03323a",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "4f1ccd9d-4cc5-47d0-a5c4-1107daebfecb",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "5e6be512-6479-497c-9ae1-a5c57e8e0adf",
+              "type": "component"
+            }
+          ],
+          "id": "ed0adaa7-44b4-4579-83fd-bc1b3b63dd78",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Report a Plant",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "756beb4b-18e8-4044-bfd7-1615d1a31154",
+              "type": "component"
+            }
+          ],
+          "id": "5e790829-d499-464d-9fe7-6093074f513f",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "bd3461ec-08a7-4254-a455-d0adcacf1779",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-report"
+  },
+  "urlName": "report"
+}

@@ -1,0 +1,5 @@
+{
+  "apiName": "report",
+  "type": "sfdc_cms__view",
+  "path": "views"
+}

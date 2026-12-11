@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Care_Tip__c</fullName>
+    <description>Care advice shown to the visitor and copied onto the diagnosis. Kept here, not in the Roboflow workflow, so staff can edit it without touching the model.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Care Tip</label>
+    <length>2000</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Garden_Watch</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+    <description>For garden center staff: read diagnoses. Result fields are read-only; only the integration writes them. Includes the Roboflow principal so staff can re-run or test a diagnosis from inside the org.</description>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal>Roboflow-RoboflowPrincipal</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Bed__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Care_Tip__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Case__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Condition__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Confidence__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Diagnosis__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Error_Message__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Needs_Expert_Review__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Plant__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Raw_Response__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Status__c</field><readable>true</readable></fieldPermissions>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Plant Health Staff</label>
+    <objectPermissions>
+        <allowCreate>false</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>Plant_Diagnosis__c</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+    <tabSettings>
+        <tab>Plant_Diagnosis__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

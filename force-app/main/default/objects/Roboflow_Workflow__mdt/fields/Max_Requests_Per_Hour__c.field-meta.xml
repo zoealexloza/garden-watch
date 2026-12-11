@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Max_Requests_Per_Hour__c</fullName>
+    <description>Site-wide cap on reports sent to this workflow per rolling hour. Protects Roboflow credits and the Case queues from scripted abuse. Blank means no cap.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Max Requests Per Hour</label>
+    <precision>5</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

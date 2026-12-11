@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Needs_Expert_Review</fullName>
+    <columns>NAME</columns>
+    <columns>CREATED_DATE</columns>
+    <columns>Plant__c</columns>
+    <columns>Condition__c</columns>
+    <columns>Confidence__c</columns>
+    <columns>Bed__c</columns>
+    <columns>Status__c</columns>
+    <columns>Case__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Needs_Expert_Review__c</field>
+        <operation>equals</operation>
+        <value>1</value>
+    </filters>
+    <label>Needs Expert Review</label>
+</ListView>

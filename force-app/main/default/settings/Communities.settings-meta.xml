@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Turns on Digital Experiences (Experience Cloud) so the public Garden Watch
+  report site can exist. Note: once enabled in an org, this cannot be turned off.
+-->
+<CommunitiesSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+    <enableNetworksEnabled>true</enableNetworksEnabled>
+</CommunitiesSettings>
