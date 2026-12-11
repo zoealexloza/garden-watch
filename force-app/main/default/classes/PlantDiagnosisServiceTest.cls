@@ -448,7 +448,7 @@ private class PlantDiagnosisServiceTest {
 
   private static Case caseRecord(Id caseId) {
     return [
-      SELECT Priority, Garden_Bed__c, OwnerId, (SELECT CommentBody, IsPublished FROM CaseComments)
+      SELECT Priority, Garden_Bed__c, OwnerId, Report_Count__c, Last_Reported__c, (SELECT CommentBody, IsPublished FROM CaseComments)
       FROM Case
       WHERE Id = :caseId
       WITH SYSTEM_MODE
@@ -460,6 +460,9 @@ private class PlantDiagnosisServiceTest {
     Id openCase = earlierReport('tomato-row-3', 'tomato_early_blight', 'Early Blight');
     Assert.areEqual('Medium', caseRecord(openCase).Priority);
     Assert.areEqual('tomato-row-3', caseRecord(openCase).Garden_Bed__c, 'New Cases remember their bed');
+    Assert.areEqual(1, caseRecord(openCase).Report_Count__c, 'A new Case starts at one report');
+    Datetime firstReported = caseRecord(openCase).Last_Reported__c;
+    Assert.isNotNull(firstReported);
 
     Plant_Diagnosis__c record = submitAsVisitor(
       new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_late_blight', 0.97)),
@@ -477,6 +480,9 @@ private class PlantDiagnosisServiceTest {
     Assert.isFalse(c.CaseComments[0].IsPublished, 'Internal note');
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('Tomato Late Blight at 97%'), c.CaseComments[0].CommentBody);
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('Priority raised to High'), c.CaseComments[0].CommentBody);
+    Assert.areEqual(2, c.Report_Count__c, 'Repeat report is counted');
+    Assert.isTrue(c.Last_Reported__c >= firstReported, 'Last Reported moves forward');
+    Assert.isTrue(c.CaseComments[0].CommentBody.contains('now has 2 reports'), c.CaseComments[0].CommentBody);
   }
 
   @IsTest
@@ -495,6 +501,23 @@ private class PlantDiagnosisServiceTest {
     Assert.areEqual('Medium', c.Priority, 'An uncertain result never raises priority');
     Assert.isTrue(c.CaseComments[0].CommentBody.contains('(uncertain)'), c.CaseComments[0].CommentBody);
     Assert.isFalse(c.CaseComments[0].CommentBody.contains('Priority raised'), c.CaseComments[0].CommentBody);
+    Assert.areEqual(2, c.Report_Count__c, 'Uncertain repeats still count');
+  }
+
+  @IsTest
+  static void caseOpenedBeforeCountingStartsFromOne() {
+    Id openCase = earlierReport('tomato-row-3', 'tomato_early_blight', 'Early Blight');
+    // Cases opened before Number of Reports existed have it blank.
+    update as system new Case(Id = openCase, Report_Count__c = null, Last_Reported__c = null);
+
+    submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_early_blight', 0.95)),
+      'tomato-row-3'
+    );
+
+    Case c = caseRecord(openCase);
+    Assert.areEqual(2, c.Report_Count__c, 'Blank counts as the first report');
+    Assert.isNotNull(c.Last_Reported__c);
   }
 
   @IsTest

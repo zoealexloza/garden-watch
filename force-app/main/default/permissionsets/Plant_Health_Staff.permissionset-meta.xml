@@ -10,6 +10,8 @@
         <externalCredentialPrincipal>Roboflow-RoboflowPrincipal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <fieldPermissions><editable>false</editable><field>Case.Garden_Bed__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Case.Last_Reported__c</field><readable>true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Case.Report_Count__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Bed__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Care_Tip__c</field><readable>true</readable></fieldPermissions>
     <fieldPermissions><editable>false</editable><field>Plant_Diagnosis__c.Case__c</field><readable>true</readable></fieldPermissions>

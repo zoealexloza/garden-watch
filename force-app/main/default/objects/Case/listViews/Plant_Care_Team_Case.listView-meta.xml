@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ListView xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Plant_Care_Team_Case</fullName>
+    <columns>CASES.CASE_NUMBER</columns>
+    <columns>CASES.SUBJECT</columns>
+    <columns>Garden_Bed__c</columns>
+    <columns>CASES.PRIORITY</columns>
+    <columns>Report_Count__c</columns>
+    <columns>Last_Reported__c</columns>
+    <columns>CASES.STATUS</columns>
     <filterScope>Queue</filterScope>
     <label>Plant Care Team</label>
     <queue>Plant_Care_Team</queue>

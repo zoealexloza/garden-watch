@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Report_Count__c</fullName>
+    <description>Garden Watch: how many visitor reports this Case holds. Set to 1 when the routing flow opens the Case and increased by each repeat report for the same bed. Kept by the flow because Plant Diagnosis uses a lookup, so a roll-up summary is not available.</description>
+    <externalId>false</externalId>
+    <label>Number of Reports</label>
+    <precision>6</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackHistory>false</trackHistory>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

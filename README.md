@@ -73,7 +73,8 @@ Visitor sees the result         Staff work the Case from their queue
 
 - The diagnosis is linked to that Case and marked `Repeat_Report__c`. Staff see every photo for the bed in the Case's *Plant Diagnoses* list.
 - A confident result that is more urgent raises the Case's priority (early blight's Medium becomes High when late blight is reported). Uncertain results never change the priority, and priority is never lowered.
-- An internal Case comment records each extra report, e.g. *"Another report for this bed: PD-00020, Tomato Late Blight at 100%. Priority raised to High."*
+- The Case's *Number of Reports* goes up by one and *Last Reported* is stamped with the time. Both show in the Case's highlights panel and as columns in the two queue list views, so a bed that keeps being reported stands out, and a recent *Last Reported* shows the problem is still active.
+- An internal Case comment records each extra report, e.g. *"Another report for this bed: PD-00023, Tomato Late Blight at 100%. Priority raised to High. This Case now has 2 reports."*
 - The visitor still sees their result, with *"Our plant team already knows about a problem here and will check it soon."*
 
 Closed Cases are not reused, so blight that comes back after staff close a Case opens a new one. Reports without a bed can't be grouped and always open their own Case.
@@ -86,6 +87,7 @@ Closed Cases are not reused, so blight that comes back after staff close a Case 
 | --- | --- |
 | `Plant_Diagnosis__c` | One report: class, plant, condition, confidence, care tip, bed, status and the raw response. The photo is attached as a File on this record only: the site guest user can't share a File with a second record, so the Case's description names the diagnosis that holds the photo. `Needs_Expert_Review__c` is a formula covering the review cases in the table above. `Repeat_Report__c` marks a report that joined a Case already open for its bed. |
 | `Case.Garden_Bed__c` | The bed a Case is about, copied from its first report. The routing Flow matches repeat reports on it. |
+| `Case.Report_Count__c`, `Case.Last_Reported__c` | *Number of Reports* and *Last Reported*. Kept by the routing Flow (a roll-up summary isn't possible because Plant Diagnosis uses a lookup to Case). The *Garden Watch Case* compact layout puts them in the highlights panel. |
 | `Diagnosis_Class__mdt` | One record per model class, named with the exact class string (e.g. `tomato_late_blight`). Holds the plant, condition, Case priority, care tip and message for the visitor. Care tips live here rather than in the Roboflow workflow so staff can edit them without touching the model. |
 | `Roboflow_Workflow__mdt` | One record per Roboflow Workflow: workspace, workflow id, confidence threshold and an hourly request cap. A second workflow (e.g. pest sightings) needs only a new record. |
 | `Roboflow` External Credential and Named Credential | Holds the API key. Apex sends the merge field `{!$Credential.Roboflow.ApiKey}`, and Salesforce fills in the key only as the request leaves the org. |
@@ -97,7 +99,7 @@ Closed Cases are not reused, so blight that comes back after staff close a Case 
 | *Plant Care Team* and *Expert Review* queues | Case queues for confident blight results and for results a person needs to check. |
 | `Plant_Health_Guest` permission set | Site guest user. Grants only the Roboflow credential, the report page controller, and Read on User External Credential (Salesforce requires it for any user who calls out through an External Credential). No access to any business object. |
 | `Plant_Health_Staff` permission set | Read access to reports, the Garden Watch app and the Plant Diagnoses tab, plus the Roboflow credential so staff can test a diagnosis from inside the org. |
-| *Garden Watch* Lightning app | Where staff work: Cases, Plant Diagnoses, Reports and Dashboards. Plant Diagnosis list views (*Needs Expert Review*, *Failed Checks*, *Last 7 Days*) and the two queue list views on Cases are the starting points. |
+| *Garden Watch* Lightning app | Where staff work: Cases, Plant Diagnoses, Reports and Dashboards. Plant Diagnosis list views (*Needs Expert Review*, *Failed Checks*, *Last 7 Days*) and the two queue list views on Cases (with Garden Bed, Priority, Number of Reports and Last Reported columns) are the starting points. |
 | Page layouts | The Plant Diagnosis layout groups the result, location and linked Case, shows the care tip the visitor saw, and keeps the raw response and any error in a *Troubleshooting* section. The Case layout puts the *Plant Diagnoses* related list first, so the report and its photo are one click from the Case, and drops the Files and Notes & Attachments lists (photos are never stored on the Case). |
 | *Garden Watch* site | Public Experience Cloud site (Build Your Own LWR template) with guest access. Both the home page and `/report` hold the report component; QR codes link to `/report?bed=<bed-name>`. |
 

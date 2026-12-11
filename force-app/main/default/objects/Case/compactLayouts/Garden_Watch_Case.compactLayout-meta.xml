@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CompactLayout xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Garden_Watch_Case</fullName>
+    <fields>Subject</fields>
+    <fields>Priority</fields>
+    <fields>Status</fields>
+    <fields>Report_Count__c</fields>
+    <fields>Last_Reported__c</fields>
+    <fields>Garden_Bed__c</fields>
+    <fields>CaseNumber</fields>
+    <label>Garden Watch Case</label>
+</CompactLayout>

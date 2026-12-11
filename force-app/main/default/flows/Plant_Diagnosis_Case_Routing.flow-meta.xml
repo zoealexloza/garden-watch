@@ -141,34 +141,9 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Should_Raise_Priority</targetReference>
+                <targetReference>Update_Open_Case</targetReference>
             </connector>
             <label>Open Case Exists</label>
-        </rules>
-    </decisions>
-    <decisions>
-        <name>Should_Raise_Priority</name>
-        <label>Should Raise Priority?</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <defaultConnector>
-            <targetReference>Add_Repeat_Comment</targetReference>
-        </defaultConnector>
-        <defaultConnectorLabel>Keep Priority</defaultConnectorLabel>
-        <rules>
-            <name>Raise_Priority</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>fxRaisePriority</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Raise_Case_Priority</targetReference>
-            </connector>
-            <label>Raise Priority</label>
         </rules>
     </decisions>
     <description>Opens a Case for each new Plant Diagnosis that needs attention, or adds it to the open Case for the same bed (raising that Case's priority when a confident result is more urgent). Uncertain, unrecognised or failed results go to the Expert Review queue. Confident results go to the Plant Care Team with the priority from Diagnosis Class custom metadata. Confident healthy results open no Case. Errors are written to the diagnosis instead of failing the save, so a visitor's report is never lost.</description>
@@ -214,6 +189,18 @@ CASE({!fxCasePriority}, &quot;High&quot;, 3, &quot;Medium&quot;, 2, &quot;Low&qu
 CASE({!varOpenCasePriority}, &quot;High&quot;, 3, &quot;Medium&quot;, 2, &quot;Low&quot;, 1, 0)</expression>
     </formulas>
     <formulas>
+        <description>Cases opened before Number of Reports existed count as 1.</description>
+        <name>fxNewReportCount</name>
+        <dataType>Number</dataType>
+        <expression>BLANKVALUE({!varOpenCaseReportCount}, 1) + 1</expression>
+        <scale>0</scale>
+    </formulas>
+    <formulas>
+        <name>fxOpenCasePriority</name>
+        <dataType>String</dataType>
+        <expression>IF({!fxRaisePriority}, {!fxCasePriority}, {!varOpenCasePriority})</expression>
+    </formulas>
+    <formulas>
         <name>fxRepeatComment</name>
         <dataType>String</dataType>
         <expression>&quot;Another report for this bed: &quot; &amp; {!$Record.Name} &amp; &quot;, &quot; &amp;
@@ -223,7 +210,7 @@ IF(ISPICKVAL({!$Record.Status__c}, &quot;Failed&quot;), &quot;diagnosis failed&q
     IF({!$Record.Needs_Expert_Review__c}, &quot; (uncertain)&quot;, &quot;&quot;)
 ) &amp; &quot;.&quot; &amp;
 IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} &amp; &quot;.&quot;, &quot;&quot;) &amp;
-&quot; The photo is on the Plant Diagnosis record.&quot;</expression>
+&quot; This Case now has &quot; &amp; TEXT({!fxNewReportCount}) &amp; &quot; reports. The photo is on the Plant Diagnosis record.&quot;</expression>
     </formulas>
     <interviewLabel>Plant Diagnosis Case Routing {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Plant Diagnosis Case Routing</label>
@@ -294,6 +281,18 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
             <field>Description</field>
             <value>
                 <elementReference>fxCaseDescription</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Last_Reported__c</field>
+            <value>
+                <elementReference>$Flow.CurrentDateTime</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Report_Count__c</field>
+            <value>
+                <numberValue>1.0</numberValue>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -398,6 +397,10 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
             <assignToReference>varOpenCasePriority</assignToReference>
             <field>Priority</field>
         </outputAssignments>
+        <outputAssignments>
+            <assignToReference>varOpenCaseReportCount</assignToReference>
+            <field>Report_Count__c</field>
+        </outputAssignments>
         <sortField>CreatedDate</sortField>
         <sortOrder>Asc</sortOrder>
     </recordLookups>
@@ -474,8 +477,9 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
         <inputReference>$Record</inputReference>
     </recordUpdates>
     <recordUpdates>
-        <name>Raise_Case_Priority</name>
-        <label>Raise Case Priority</label>
+        <description>One more report for this bed: count it, stamp the time, and raise the priority if fxRaisePriority says so.</description>
+        <name>Update_Open_Case</name>
+        <label>Update Open Case</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <connector>
@@ -493,9 +497,21 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
             </value>
         </filters>
         <inputAssignments>
+            <field>Last_Reported__c</field>
+            <value>
+                <elementReference>$Flow.CurrentDateTime</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
             <field>Priority</field>
             <value>
-                <elementReference>fxCasePriority</elementReference>
+                <elementReference>fxOpenCasePriority</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Report_Count__c</field>
+            <value>
+                <elementReference>fxNewReportCount</elementReference>
             </value>
         </inputAssignments>
         <object>Case</object>
@@ -565,6 +581,14 @@ IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} 
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varOpenCaseReportCount</name>
+        <dataType>Number</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <scale>0</scale>
     </variables>
     <variables>
         <name>varOpenCasePriority</name>
