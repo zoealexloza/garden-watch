@@ -14,7 +14,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Get_Queue</targetReference>
+            <targetReference>Has_Bed</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -30,7 +30,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Get_Queue</targetReference>
+            <targetReference>Has_Bed</targetReference>
         </connector>
     </assignments>
     <decisions>
@@ -95,7 +95,83 @@
             <label>Queue Exists</label>
         </rules>
     </decisions>
-    <description>Opens a Case for each new Plant Diagnosis that needs attention. Uncertain, unrecognised or failed results go to the Expert Review queue. Confident results go to the Plant Care Team with the priority from Diagnosis Class custom metadata. Confident healthy results open no Case. Errors are written to the diagnosis instead of failing the save, so a visitor's report is never lost.</description>
+    <decisions>
+        <description>Reports without a bed can't be grouped, so they always open their own Case.</description>
+        <name>Has_Bed</name>
+        <label>Has Bed?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Get_Queue</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Bed</defaultConnectorLabel>
+        <rules>
+            <name>Bed_Given</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Bed__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Get_Open_Case_For_Bed</targetReference>
+            </connector>
+            <label>Bed Given</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Open_Case_Found</name>
+        <label>Open Case Found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Get_Queue</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Open Case</defaultConnectorLabel>
+        <rules>
+            <name>Open_Case_Exists</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>varOpenCaseId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Should_Raise_Priority</targetReference>
+            </connector>
+            <label>Open Case Exists</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Should_Raise_Priority</name>
+        <label>Should Raise Priority?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Add_Repeat_Comment</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Keep Priority</defaultConnectorLabel>
+        <rules>
+            <name>Raise_Priority</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>fxRaisePriority</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Raise_Case_Priority</targetReference>
+            </connector>
+            <label>Raise Priority</label>
+        </rules>
+    </decisions>
+    <description>Opens a Case for each new Plant Diagnosis that needs attention, or adds it to the open Case for the same bed (raising that Case's priority when a confident result is more urgent). Uncertain, unrecognised or failed results go to the Expert Review queue. Confident results go to the Plant Care Team with the priority from Diagnosis Class custom metadata. Confident healthy results open no Case. Errors are written to the diagnosis instead of failing the save, so a visitor's report is never lost.</description>
     <environments>Default</environments>
     <formulas>
         <description>Priority from the class metadata. Uncertain or failed results with no class priority get Medium.</description>
@@ -129,6 +205,26 @@
         <dataType>String</dataType>
         <expression>&quot;Case routing failed: queue &quot; &amp; {!varQueueName} &amp; &quot; was not found.&quot;</expression>
     </formulas>
+    <formulas>
+        <description>Only a confident result may raise the open Case's priority; an uncertain one is added without changing it.</description>
+        <name>fxRaisePriority</name>
+        <dataType>Boolean</dataType>
+        <expression>NOT({!$Record.Needs_Expert_Review__c}) &amp;&amp;
+CASE({!fxCasePriority}, &quot;High&quot;, 3, &quot;Medium&quot;, 2, &quot;Low&quot;, 1, 0) &gt;
+CASE({!varOpenCasePriority}, &quot;High&quot;, 3, &quot;Medium&quot;, 2, &quot;Low&quot;, 1, 0)</expression>
+    </formulas>
+    <formulas>
+        <name>fxRepeatComment</name>
+        <dataType>String</dataType>
+        <expression>&quot;Another report for this bed: &quot; &amp; {!$Record.Name} &amp; &quot;, &quot; &amp;
+IF(ISPICKVAL({!$Record.Status__c}, &quot;Failed&quot;), &quot;diagnosis failed&quot;,
+    IF(ISBLANK({!varClassLabel}), &quot;unrecognised result&quot;, {!varClassLabel}) &amp;
+    &quot; at &quot; &amp; TEXT({!$Record.Confidence__c}) &amp; &quot;%&quot; &amp;
+    IF({!$Record.Needs_Expert_Review__c}, &quot; (uncertain)&quot;, &quot;&quot;)
+) &amp; &quot;.&quot; &amp;
+IF({!fxRaisePriority}, &quot; Priority raised to &quot; &amp; {!fxCasePriority} &amp; &quot;.&quot;, &quot;&quot;) &amp;
+&quot; The photo is on the Plant Diagnosis record.&quot;</expression>
+    </formulas>
     <interviewLabel>Plant Diagnosis Case Routing {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Plant Diagnosis Case Routing</label>
     <processMetadataValues>
@@ -151,6 +247,38 @@
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
     <recordCreates>
+        <description>Internal note (not published) so staff can see more reports coming in for this bed.</description>
+        <name>Add_Repeat_Comment</name>
+        <label>Add Repeat Comment</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Link_Repeat_To_Case</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>CommentBody</field>
+            <value>
+                <elementReference>fxRepeatComment</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>IsPublished</field>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>ParentId</field>
+            <value>
+                <elementReference>varOpenCaseId</elementReference>
+            </value>
+        </inputAssignments>
+        <object>CaseComment</object>
+    </recordCreates>
+    <recordCreates>
         <name>Create_Case</name>
         <label>Create Case</label>
         <locationX>0</locationX>
@@ -166,6 +294,12 @@
             <field>Description</field>
             <value>
                 <elementReference>fxCaseDescription</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Garden_Bed__c</field>
+            <value>
+                <elementReference>$Record.Bed__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -227,6 +361,47 @@
         </outputAssignments>
     </recordLookups>
     <recordLookups>
+        <description>The oldest open Case for this bed. Closed Cases are ignored, so blight that comes back after staff close a Case opens a new one.</description>
+        <name>Get_Open_Case_For_Bed</name>
+        <label>Get Open Case For Bed</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Open_Case_Found</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Garden_Bed__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Bed__c</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>IsClosed</field>
+            <operator>EqualTo</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Case</object>
+        <outputAssignments>
+            <assignToReference>varOpenCaseId</assignToReference>
+            <field>Id</field>
+        </outputAssignments>
+        <outputAssignments>
+            <assignToReference>varOpenCasePriority</assignToReference>
+            <field>Priority</field>
+        </outputAssignments>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Asc</sortOrder>
+    </recordLookups>
+    <recordLookups>
         <name>Get_Queue</name>
         <label>Get Queue</label>
         <locationX>0</locationX>
@@ -275,6 +450,55 @@
             </value>
         </inputAssignments>
         <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Link_Repeat_To_Case</name>
+        <label>Link Repeat To Case</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>Case__c</field>
+            <value>
+                <elementReference>varOpenCaseId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Repeat_Report__c</field>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Raise_Case_Priority</name>
+        <label>Raise Case Priority</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Add_Repeat_Comment</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Routing_Fault</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>varOpenCaseId</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Priority</field>
+            <value>
+                <elementReference>fxCasePriority</elementReference>
+            </value>
+        </inputAssignments>
+        <object>Case</object>
     </recordUpdates>
     <recordUpdates>
         <description>Fault path: record why routing failed instead of rolling back the visitor's report.</description>
@@ -330,6 +554,20 @@
     </variables>
     <variables>
         <name>varClassLabel</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varOpenCaseId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varOpenCasePriority</name>
         <dataType>String</dataType>
         <isCollection>false</isCollection>
         <isInput>false</isInput>

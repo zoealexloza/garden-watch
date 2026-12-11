@@ -54,7 +54,8 @@ private class PlantDiagnosisServiceTest {
         Raw_Response__c,
         Error_Message__c,
         Needs_Expert_Review__c,
-        Case__c
+        Case__c,
+        Repeat_Report__c
       FROM Plant_Diagnosis__c
       WHERE Id = :recordId
       WITH SYSTEM_MODE
@@ -425,5 +426,124 @@ private class PlantDiagnosisServiceTest {
       values.add(entry.getValue());
     }
     return values;
+  }
+
+  // ---------- Repeat reports for the same bed share one open Case ----------
+
+  /** An earlier, confident report for a bed. The routing flow opens its Case. */
+  private static Id earlierReport(String bed, String diagnosis, String condition) {
+    Plant_Diagnosis__c earlier = new Plant_Diagnosis__c(
+      Status__c = 'Completed',
+      Diagnosis__c = diagnosis,
+      Plant__c = 'Tomato',
+      Condition__c = condition,
+      Confidence__c = 95,
+      Bed__c = bed
+    );
+    insert as system earlier;
+    Id caseId = reload(earlier.Id).Case__c;
+    Assert.isNotNull(caseId, 'The earlier report opened a Case');
+    return caseId;
+  }
+
+  private static Case caseRecord(Id caseId) {
+    return [
+      SELECT Priority, Garden_Bed__c, OwnerId, (SELECT CommentBody, IsPublished FROM CaseComments)
+      FROM Case
+      WHERE Id = :caseId
+      WITH SYSTEM_MODE
+    ];
+  }
+
+  @IsTest
+  static void repeatReportJoinsOpenCaseAndRaisesPriority() {
+    Id openCase = earlierReport('tomato-row-3', 'tomato_early_blight', 'Early Blight');
+    Assert.areEqual('Medium', caseRecord(openCase).Priority);
+    Assert.areEqual('tomato-row-3', caseRecord(openCase).Garden_Bed__c, 'New Cases remember their bed');
+
+    Plant_Diagnosis__c record = submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_late_blight', 0.97)),
+      'tomato-row-3'
+    );
+
+    Assert.isNull(record.Error_Message__c, 'Routing should not have failed');
+    Assert.areEqual(openCase, record.Case__c, 'Joined the open Case');
+    Assert.isTrue(record.Repeat_Report__c);
+    Assert.areEqual(1, [SELECT COUNT() FROM Case WITH SYSTEM_MODE], 'No second Case');
+    Case c = caseRecord(openCase);
+    Assert.areEqual('High', c.Priority, 'Confident late blight raises the priority');
+    Assert.areEqual(queueId('Plant_Care_Team'), c.OwnerId, 'Owner unchanged');
+    Assert.areEqual(1, c.CaseComments.size());
+    Assert.isFalse(c.CaseComments[0].IsPublished, 'Internal note');
+    Assert.isTrue(c.CaseComments[0].CommentBody.contains('Tomato Late Blight at 97%'), c.CaseComments[0].CommentBody);
+    Assert.isTrue(c.CaseComments[0].CommentBody.contains('Priority raised to High'), c.CaseComments[0].CommentBody);
+  }
+
+  @IsTest
+  static void uncertainRepeatJoinsWithoutRaisingPriority() {
+    Id openCase = earlierReport('tomato-row-3', 'tomato_early_blight', 'Early Blight');
+
+    Plant_Diagnosis__c record = submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_late_blight', 0.5)),
+      'tomato-row-3'
+    );
+
+    Assert.isTrue(record.Needs_Expert_Review__c);
+    Assert.areEqual(openCase, record.Case__c);
+    Assert.isTrue(record.Repeat_Report__c);
+    Case c = caseRecord(openCase);
+    Assert.areEqual('Medium', c.Priority, 'An uncertain result never raises priority');
+    Assert.isTrue(c.CaseComments[0].CommentBody.contains('(uncertain)'), c.CaseComments[0].CommentBody);
+    Assert.isFalse(c.CaseComments[0].CommentBody.contains('Priority raised'), c.CaseComments[0].CommentBody);
+  }
+
+  @IsTest
+  static void lessUrgentRepeatKeepsHigherPriority() {
+    Id openCase = earlierReport('tomato-row-3', 'tomato_late_blight', 'Late Blight');
+
+    Plant_Diagnosis__c record = submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_early_blight', 0.95)),
+      'tomato-row-3'
+    );
+
+    Assert.areEqual(openCase, record.Case__c);
+    Assert.areEqual('High', caseRecord(openCase).Priority, 'Never lowered');
+  }
+
+  @IsTest
+  static void closedCaseIsNotReused() {
+    Id closedCase = earlierReport('tomato-row-3', 'tomato_early_blight', 'Early Blight');
+    update as system new Case(Id = closedCase, Status = 'Closed');
+
+    Plant_Diagnosis__c record = submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_early_blight', 0.95)),
+      'tomato-row-3'
+    );
+
+    Assert.areNotEqual(closedCase, record.Case__c, 'Blight that comes back opens a new Case');
+    Assert.isFalse(record.Repeat_Report__c);
+    assertCase(record, 'Plant_Care_Team', 'Medium');
+  }
+
+  @IsTest
+  static void otherBedsAndMissingBedsGetTheirOwnCase() {
+    Id otherBed = earlierReport('potato-bed-2', 'tomato_early_blight', 'Early Blight');
+
+    Plant_Diagnosis__c sameClassOtherBed = submitAsVisitor(
+      new RoboflowHttpMock(200, RoboflowHttpMock.classificationResponse('tomato_early_blight', 0.95)),
+      'tomato-row-3'
+    );
+    Assert.areNotEqual(otherBed, sameClassOtherBed.Case__c);
+    Assert.isFalse(sameClassOtherBed.Repeat_Report__c);
+
+    // Reports without a bed can't be grouped: each opens its own Case.
+    Plant_Diagnosis__c noBed1 = new Plant_Diagnosis__c(
+      Status__c = 'Completed', Diagnosis__c = 'tomato_early_blight', Plant__c = 'Tomato',
+      Condition__c = 'Early Blight', Confidence__c = 95
+    );
+    Plant_Diagnosis__c noBed2 = noBed1.clone();
+    insert as system new List<Plant_Diagnosis__c>{ noBed1, noBed2 };
+    Assert.areNotEqual(reload(noBed1.Id).Case__c, reload(noBed2.Id).Case__c);
+    Assert.areEqual(4, [SELECT COUNT() FROM Case WITH SYSTEM_MODE]);
   }
 }

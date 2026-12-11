@@ -2,7 +2,9 @@
 
 QR codes around a garden center say **"Scan to report an unhealthy plant."** Scanning opens a public Salesforce Experience Cloud page, where the visitor takes a photo of a leaf. Salesforce sends the photo to a computer vision model on [Roboflow](https://roboflow.com) and shows the visitor the diagnosis straight away. It also saves the report and opens a Case for staff when the plant looks sick.
 
-> Work in progress. Done so far: data model, configuration, credentials, the Apex callout service, Case routing, the report page (LWC) and the public Experience Cloud site. Still to come: the demo video.
+**Demo video (2 minutes):**
+
+[![Garden Watch demo video](https://img.youtube.com/vi/IL7Ie5J9aUk/maxresdefault.jpg)](https://youtu.be/IL7Ie5J9aUk)
 
 ## How it works
 
@@ -67,13 +69,23 @@ Visitor sees the result         Staff work the Case from their queue
 | `*_early_blight` | **Plant Care Team** queue, priority Medium |
 | `*_healthy` | No Case, record only |
 
+**Repeat reports for the same bed share one Case.** Several visitors may photograph the same sick plant. Before opening a Case, the Flow looks for an open Case for the same bed (`Case.Garden_Bed__c`). If there is one, the new report joins it instead:
+
+- The diagnosis is linked to that Case and marked `Repeat_Report__c`. Staff see every photo for the bed in the Case's *Plant Diagnoses* list.
+- A confident result that is more urgent raises the Case's priority (early blight's Medium becomes High when late blight is reported). Uncertain results never change the priority, and priority is never lowered.
+- An internal Case comment records each extra report, e.g. *"Another report for this bed: PD-00020, Tomato Late Blight at 100%. Priority raised to High."*
+- The visitor still sees their result, with *"Our plant team already knows about a problem here and will check it soon."*
+
+Closed Cases are not reused, so blight that comes back after staff close a Case opens a new one. Reports without a bed can't be grouped and always open their own Case.
+
 **Why Flow for routing and Apex for the integration.** The callout, parsing and guest-user security are the hard, stable parts, and they need tests, so they live in Apex. Routing (queues, priorities, notifications) changes as the business changes, so it lives where an admin can maintain it. If routing fails (for example, someone adds a required field to Case), the Flow writes the error to the diagnosis instead of rolling back the save, so the visitor's report is never lost.
 
 ## Components
 
 | Component | Purpose |
 | --- | --- |
-| `Plant_Diagnosis__c` | One report: class, plant, condition, confidence, care tip, bed, status and the raw response. The photo is attached as a File on this record only: the site guest user can't share a File with a second record, so the Case's description names the diagnosis that holds the photo. `Needs_Expert_Review__c` is a formula covering the review cases in the table above. |
+| `Plant_Diagnosis__c` | One report: class, plant, condition, confidence, care tip, bed, status and the raw response. The photo is attached as a File on this record only: the site guest user can't share a File with a second record, so the Case's description names the diagnosis that holds the photo. `Needs_Expert_Review__c` is a formula covering the review cases in the table above. `Repeat_Report__c` marks a report that joined a Case already open for its bed. |
+| `Case.Garden_Bed__c` | The bed a Case is about, copied from its first report. The routing Flow matches repeat reports on it. |
 | `Diagnosis_Class__mdt` | One record per model class, named with the exact class string (e.g. `tomato_late_blight`). Holds the plant, condition, Case priority, care tip and message for the visitor. Care tips live here rather than in the Roboflow workflow so staff can edit them without touching the model. |
 | `Roboflow_Workflow__mdt` | One record per Roboflow Workflow: workspace, workflow id, confidence threshold and an hourly request cap. A second workflow (e.g. pest sightings) needs only a new record. |
 | `Roboflow` External Credential and Named Credential | Holds the API key. Apex sends the merge field `{!$Credential.Roboflow.ApiKey}`, and Salesforce fills in the key only as the request leaves the org. |
@@ -81,7 +93,7 @@ Visitor sees the result         Staff work the Case from their queue
 | `PlantDiagnosisService` | Validates the input, applies the hourly cap, makes the callout, saves the report. Runs `without sharing` on purpose; the class comment explains why. |
 | `PlantReportController` | Apex behind the report page. Returns a short result (diagnosed, needs review, or failed) and never shows internal errors to visitors. |
 | `gardenWatchReport` LWC | The report page. Reads the bed from `?bed=`, shows photo tips, resizes the photo in the browser (which also converts HEIC and strips GPS data), and shows the result with the model's confidence. |
-| *Plant Diagnosis Case Routing* Flow | Opens and routes a Case when a new diagnosis needs attention, then links it to the diagnosis. The Case description names that diagnosis (e.g. PD-00010) and says the leaf photo is attached there. |
+| *Plant Diagnosis Case Routing* Flow | Opens and routes a Case when a new diagnosis needs attention, or adds the diagnosis to the Case already open for its bed, then links them. The Case description names that diagnosis (e.g. PD-00010) and says the leaf photo is attached there. |
 | *Plant Care Team* and *Expert Review* queues | Case queues for confident blight results and for results a person needs to check. |
 | `Plant_Health_Guest` permission set | Site guest user. Grants only the Roboflow credential, the report page controller, and Read on User External Credential (Salesforce requires it for any user who calls out through an External Credential). No access to any business object. |
 | `Plant_Health_Staff` permission set | Read access to reports, the Garden Watch app and the Plant Diagnoses tab, plus the Roboflow credential so staff can test a diagnosis from inside the org. |
@@ -153,6 +165,7 @@ The tests use `RoboflowHttpMock` in place of the real API. They run as a user wh
 - **Narrow coverage.** Only tomato and potato, and only early blight, late blight and healthy. Anything else comes back as one of these six labels, usually with lower confidence, which is one reason low-confidence results go to a person.
 - **Late blight is sometimes called early blight.** On the test split this happened to 2 of 195 late blight leaves, the only errors the model made. That is the riskier mistake, since late blight is the urgent one. It is mitigated by opening a Case for any blight result, and by sending low-confidence results to Expert Review.
 - **Site-wide rate limit.** Every visitor shares the one guest user, so the server cap (10 reports an hour, set low to protect the free-plan Roboflow credits and the Developer Edition storage) applies to everyone at once. A flood of reports would block real visitors for up to an hour. The per-browser cooldown is easy to get around. That is acceptable for a demo; a real deployment would add a CAPTCHA or per-IP limiting at the edge.
+- **Grouping is by bed, not by plant.** A bed such as *Tomato Row 3* holds many plants, so two different sick plants in one row share a Case. That matches how staff work (they check the whole row), but a Case can describe more than one problem. Repeat reports also still use Roboflow credits, since each photo is diagnosed. Two reports for the same bed in the same instant could each open a Case; the next report joins the older one.
 - **`potato_healthy` is under-represented.** It has only 11 test images (out of 665), so its perfect test score is much less reliable than the other classes'.
 - **Leftover `placeholder` class.** The source dataset includes a `placeholder` class that the model can still return. It has no `Diagnosis_Class__mdt` record, so it is treated like any unrecognised class and goes to Expert Review.
 - **One architecture so far.** Future work: compare ConvNeXt-Tiny with ViT-Base.

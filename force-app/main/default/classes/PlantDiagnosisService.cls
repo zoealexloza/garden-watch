@@ -71,7 +71,8 @@ public without sharing class PlantDiagnosisService {
     );
 
     // The Plant Diagnosis Case Routing flow ran during the insert. Re-read so the
-    // caller knows whether a Case was opened and can word the visitor message.
+    // caller knows whether a Case was opened (or the report joined an open Case for
+    // the same bed) and can word the visitor message.
     return [
       SELECT
         Id,
@@ -83,7 +84,8 @@ public without sharing class PlantDiagnosisService {
         Care_Tip__c,
         Bed__c,
         Needs_Expert_Review__c,
-        Case__c
+        Case__c,
+        Repeat_Report__c
       FROM Plant_Diagnosis__c
       WHERE Id = :record.Id
       WITH SYSTEM_MODE

@@ -16,6 +16,9 @@ public with sharing class PlantReportController {
   private static final String OUTCOME_REVIEW = 'review';
   @TestVisible
   private static final String OUTCOME_FAILED = 'failed';
+  /** Used when the report joined a Case already open for the same bed. */
+  @TestVisible
+  private static final String ALREADY_KNOWN = 'Our plant team already knows about a problem here and will check it soon. Your photo has been added to their report.';
 
   @TestVisible
   private static final String GENERIC_ERROR = 'Sorry, something went wrong sending your report. Please try again in a moment.';
@@ -51,6 +54,8 @@ public with sharing class PlantReportController {
   private static ReportResult toResult(Plant_Diagnosis__c record) {
     ReportResult result = new ReportResult();
     result.staffNotified = record.Case__c != null;
+    // Several visitors may report the same bed; their reports share one Case.
+    Boolean alreadyKnown = record.Repeat_Report__c == true;
     Diagnosis_Class__mdt diagnosisClass = String.isBlank(record.Diagnosis__c)
       ? null
       : Diagnosis_Class__mdt.getAll().get(record.Diagnosis__c);
@@ -58,9 +63,11 @@ public with sharing class PlantReportController {
     if (record.Status__c == 'Failed') {
       result.outcome = OUTCOME_FAILED;
       result.title = 'Thanks for your report';
-      result.message = result.staffNotified
-        ? 'We couldn\'t check this photo automatically, so one of our plant experts will take a look.'
-        : 'We couldn\'t check this photo automatically, but your report has been saved.';
+      result.message = alreadyKnown
+        ? 'We couldn\'t check this photo automatically. ' + ALREADY_KNOWN
+        : result.staffNotified
+            ? 'We couldn\'t check this photo automatically, so one of our plant experts will take a look.'
+            : 'We couldn\'t check this photo automatically, but your report has been saved.';
       return result;
     }
 
@@ -72,9 +79,11 @@ public with sharing class PlantReportController {
       // Low confidence or an unrecognised class: don't present a guess as a diagnosis.
       result.outcome = OUTCOME_REVIEW;
       result.title = 'Thanks, we\'ll take a closer look';
-      result.message = result.staffNotified
-        ? 'Our model isn\'t sure about this one, so we\'ve asked a plant expert to check it.'
-        : 'Our model isn\'t sure about this one. Your report has been saved for our plant team.';
+      result.message = alreadyKnown
+        ? 'Our model isn\'t sure about this one. ' + ALREADY_KNOWN
+        : result.staffNotified
+            ? 'Our model isn\'t sure about this one, so we\'ve asked a plant expert to check it.'
+            : 'Our model isn\'t sure about this one. Your report has been saved for our plant team.';
       return result;
     }
 
@@ -83,9 +92,13 @@ public with sharing class PlantReportController {
     result.careTip = record.Care_Tip__c;
     Boolean expectsCase = diagnosisClass.Case_Priority__c != null;
     // The class message for blight says staff were notified; only use it if that is true.
-    result.message = (expectsCase && !result.staffNotified)
-      ? 'Thanks! Your report has been saved for our plant team.'
-      : diagnosisClass.Visitor_Message__c;
+    if (alreadyKnown) {
+      result.message = 'Thanks! ' + ALREADY_KNOWN;
+    } else {
+      result.message = (expectsCase && !result.staffNotified)
+        ? 'Thanks! Your report has been saved for our plant team.'
+        : diagnosisClass.Visitor_Message__c;
+    }
     return result;
   }
 
@@ -113,7 +126,7 @@ public with sharing class PlantReportController {
     /** Only for a confident diagnosis */
     @AuraEnabled
     public String careTip;
-    /** True when a Case was opened for staff */
+    /** True when a Case was opened for staff, or the report joined one already open */
     @AuraEnabled
     public Boolean staffNotified;
   }

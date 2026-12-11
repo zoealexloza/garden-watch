@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Repeat_Report__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>True when this report was added to a Case that was already open for the same bed, instead of opening a new one. Set by the Plant Diagnosis Case Routing flow; the report page uses it to tell the visitor staff already know.</description>
+    <label>Repeat Report</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

@@ -162,4 +162,45 @@ private class PlantReportControllerTest {
     Assert.isFalse(result.staffNotified);
     Assert.isFalse(result.message.contains('notified'), result.message);
   }
+
+  /** Builds a diagnosis as the service returns it (formula and flow-set fields included). */
+  private static Plant_Diagnosis__c repeatRecord(String status, String diagnosis, Boolean needsReview) {
+    Plant_Diagnosis__c record = new Plant_Diagnosis__c(
+      Status__c = status,
+      Diagnosis__c = diagnosis,
+      Confidence__c = 95,
+      Care_Tip__c = 'Bag and bin affected leaves.',
+      Repeat_Report__c = true,
+      Case__c = '500000000000001AAA' // any Case id: the report joined an open Case
+    );
+    return (Plant_Diagnosis__c) JSON.deserialize(
+      JSON.serialize(record).removeEnd('}') +
+      ',"Needs_Expert_Review__c":' + needsReview + '}',
+      Plant_Diagnosis__c.class
+    );
+  }
+
+  @IsTest
+  static void repeatReportTellsVisitorStaffAlreadyKnow() {
+    PlantReportController.ReportResult diagnosed = PlantReportController.toResult(
+      repeatRecord('Completed', 'tomato_late_blight', false)
+    );
+    Assert.areEqual(PlantReportController.OUTCOME_DIAGNOSED, diagnosed.outcome);
+    Assert.areEqual('Tomato Late Blight', diagnosed.title, 'Still shows what the model saw');
+    Assert.areEqual('Bag and bin affected leaves.', diagnosed.careTip, 'Care tip still shown');
+    Assert.isTrue(diagnosed.staffNotified);
+    Assert.isTrue(diagnosed.message.contains(PlantReportController.ALREADY_KNOWN), diagnosed.message);
+
+    PlantReportController.ReportResult review = PlantReportController.toResult(
+      repeatRecord('Completed', 'tomato_late_blight', true)
+    );
+    Assert.areEqual(PlantReportController.OUTCOME_REVIEW, review.outcome);
+    Assert.isTrue(review.message.contains(PlantReportController.ALREADY_KNOWN), review.message);
+
+    PlantReportController.ReportResult failed = PlantReportController.toResult(
+      repeatRecord('Failed', null, true)
+    );
+    Assert.areEqual(PlantReportController.OUTCOME_FAILED, failed.outcome);
+    Assert.isTrue(failed.message.contains(PlantReportController.ALREADY_KNOWN), failed.message);
+  }
 }
