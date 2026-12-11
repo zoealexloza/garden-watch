@@ -8,7 +8,7 @@
     </values>
     <values>
         <field>Max_Requests_Per_Hour__c</field>
-        <value xsi:type="xsd:double">60</value>
+        <value xsi:type="xsd:double">10</value>
     </values>
     <values>
         <field>Workflow_Id__c</field>
